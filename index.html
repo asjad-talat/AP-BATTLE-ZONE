@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AP BATTLE ZONE - Pakistan's Premier Free Fire Tournament Platform</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #05060a;
+      --surface: #0b0e17;
+      --card: #121624;
+      --border: #23293d;
+      --gold: #f5b800;
+      --gold-hover: #eab308;
+      --purple: #9333ea;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --hero-bg: radial-gradient(circle at 75% 35%, rgba(245, 184, 0, 0.16), transparent 45%),
+                 linear-gradient(90deg, #05060a 0%, rgba(5, 6, 10, 0.86) 52%, rgba(24, 15, 8, 0.92) 100%);
+      --auth-bg: radial-gradient(circle at 20% 25%, rgba(59, 130, 246, 0.18), transparent 40%),
+                 radial-gradient(circle at 80% 70%, rgba(245, 184, 0, 0.14), transparent 45%),
+                 linear-gradient(135deg, #05060a 0%, #0d1220 55%, #16100a 100%);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+    .hidden { display: none !important; }
+
+    /* Sticky Navbar */
+    .navbar { position: sticky; top: 0; z-index: 1000; background: rgba(5, 6, 10, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(245, 184, 0, 0.16); padding: 14px 5%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; cursor: pointer; }
+    .brand-box { background: var(--gold); color: #05060a; font-weight: 900; padding: 7px 10px; border-radius: 7px; font-size: 0.95rem; }
+    .brand-title { font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; line-height: 1.05; }
+    .brand-sub { font-size: 0.65rem; color: var(--gold); letter-spacing: 1.5px; }
+    .nav-links { display: flex; gap: 24px; }
+    .nav-links a { color: #d1d5db; text-decoration: none; font-size: 0.9rem; font-weight: 500; position: relative; padding-bottom: 4px; cursor: pointer; }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); }
+    .nav-links a.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--gold); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-ghost { background: transparent; color: #fff; border: 1px solid var(--border); padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-gold { background: var(--gold); color: #05060a; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-gold:hover { background: var(--gold-hover); }
+
+    /* Hero */
+    .hero { position: relative; min-height: 86vh; background: var(--hero-bg); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 70px 5% 40px; border-bottom: 1px solid var(--border); }
+    .pill { background: rgba(245, 184, 0, 0.12); border: 1px solid rgba(245, 184, 0, 0.35); color: var(--gold); padding: 8px 18px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; margin-bottom: 22px; display: inline-flex; align-items: center; gap: 8px; letter-spacing: 0.5px; }
+    .hero h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); font-weight: 900; color: var(--gold); line-height: 1.08; }
+    .hero h2 { font-size: clamp(1.4rem, 3.2vw, 2.3rem); font-weight: 800; margin-top: 8px; }
+    .hero p { max-width: 660px; color: #d1d5db; margin: 18px auto 12px; line-height: 1.6; }
+    .hero-meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 26px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+
+    /* Stats Strip */
+    .stats-grid { width: 100%; max-width: 1140px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 48px; }
+    .stat-card { background: rgba(15, 19, 32, 0.92); border: 1px solid var(--border); border-radius: 14px; padding: 22px 14px; text-align: center; }
+    .stat-card i { color: var(--gold); font-size: 1.3rem; margin-bottom: 10px; }
+    .stat-val { font-size: 1.5rem; font-weight: 900; color: var(--gold); }
+    .stat-val.green { color: var(--green); }
+    .stat-lbl { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+
+    /* Sections */
+    section { padding: 80px 5%; max-width: 1200px; margin: 0 auto; }
+    .sec-head { text-align: center; margin-bottom: 42px; }
+    .sec-head h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); color: var(--gold); font-weight: 900; }
+    .sec-head h2.white { color: #fff; }
+    .sec-head h2.white span { color: var(--gold); }
+    .sec-head p { color: var(--muted); max-width: 680px; margin: 10px auto 0; line-height: 1.6; }
+
+    /* About & Mission */
+    .about-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; align-items: start; }
+    .feature-row { display: flex; gap: 16px; margin-bottom: 22px; }
+    .feature-icon { width: 44px; height: 44px; border-radius: 10px; background: rgba(245, 184, 0, 0.12); border: 1px solid rgba(245, 184, 0, 0.28); color: var(--gold); display: grid; place-items: center; flex-shrink: 0; }
+    .feature-row h4 { font-size: 1.05rem; margin-bottom: 4px; }
+    .feature-row p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    .mission-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+    .mission-inner { background: #191c26; border: 1px solid rgba(245, 184, 0, 0.25); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    .mission-inner h3 { color: var(--gold); margin-bottom: 8px; }
+    .mission-inner p { color: #d1d5db; font-size: 0.92rem; line-height: 1.55; }
+    .mission-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .mini-stat { background: #0d101b; border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; }
+    .mini-stat strong { display: block; font-size: 1.5rem; color: var(--gold); }
+    .mini-stat.green strong { color: var(--green); }
+    .mini-stat span { color: var(--muted); font-size: 0.8rem; }
+
+    /* Cards Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; max-width: 760px; margin: 0 auto; }
+    .box-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; transition: transform 0.25s, border-color 0.25s; }
+    .box-card:hover { transform: translateY(-4px); border-color: rgba(245, 184, 0, 0.45); }
+    .box-card h3 { font-size: 1.12rem; margin: 14px 0 8px; }
+    .box-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+
+    /* Steps */
+    .step-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px 20px; text-align: center; }
+    .step-num { width: 52px; height: 52px; border-radius: 50%; background: rgba(245, 184, 0, 0.14); border: 1px solid rgba(245, 184, 0, 0.4); color: var(--gold); font-weight: 900; font-size: 1.2rem; display: grid; place-items: center; margin: 0 auto 14px; }
+    .step-card i { color: var(--gold); font-size: 1.3rem; margin-bottom: 12px; }
+
+    /* Tournament Formats */
+    .format-card { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 30px 24px; text-align: center; display: flex; flex-direction: column; }
+    .format-card.popular { border-color: var(--gold); box-shadow: 0 0 28px rgba(245, 184, 0, 0.12); }
+    .popular-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #05060a; font-size: 0.72rem; font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+    .prize-big { font-size: 2.3rem; font-weight: 900; margin: 12px 0 2px; }
+    .prize-big.blue { color: var(--blue); }
+    .prize-big.gold { color: var(--gold); }
+    .prize-big.purple { color: var(--purple); }
+    .place-list { margin: 20px 0; display: flex; flex-direction: column; gap: 10px; }
+    .place-row { background: #191d2b; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; font-size: 0.9rem; }
+    .entry-line { color: var(--muted); font-size: 0.9rem; margin-top: auto; margin-bottom: 14px; }
+    .entry-line strong { color: var(--gold); }
+
+    /* Results & Payments */
+    .banner-box { background: linear-gradient(180deg, #15142b 0%, #0d101b 100%); border: 1px solid rgba(147, 51, 234, 0.45); border-radius: 18px; padding: 42px 24px; text-align: center; margin-bottom: 64px; }
+    .banner-box i { color: var(--green); font-size: 2.2rem; margin-bottom: 12px; }
+    .pay-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px 18px; text-align: center; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
+    .pay-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+    .pay-icon { width: 48px; height: 42px; border-radius: 8px; background: #14532d; color: #4ade80; display: grid; place-items: center; margin: 0 auto 14px; font-size: 1.2rem; }
+    .process-box { margin-top: 26px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 34px 24px; }
+    .process-top { display: flex; justify-content: space-around; align-items: center; margin-bottom: 24px; }
+    .proc-circle { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(245, 184, 0, 0.45); background: rgba(245, 184, 0, 0.12); color: var(--gold); font-weight: 900; display: grid; place-items: center; }
+    .process-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; }
+    .process-cols h4 { font-size: 1.05rem; margin-bottom: 8px; }
+    .process-cols p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+    .process-foot { display: flex; justify-content: center; gap: 60px; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--border); text-align: center; }
+    .process-foot strong { display: block; font-size: 1.4rem; color: var(--gold); }
+    .process-foot span { color: var(--muted); font-size: 0.8rem; }
+
+    /* Trusted & CTA */
+    .trust-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px 20px; text-align: center; }
+    .trust-card i { font-size: 1.5rem; margin-bottom: 12px; }
+    .trust-card .num { font-size: 2rem; font-weight: 900; }
+    .cta-box { background: linear-gradient(135deg, #2d2104 0%, #141722 65%, #0d101b 100%); border: 1px solid rgba(245, 184, 0, 0.35); border-radius: 18px; padding: 54px 24px; text-align: center; }
+    .cta-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin-top: 24px; color: var(--muted); font-size: 0.88rem; }
+    .cta-checks i { color: var(--green); margin-right: 6px; }
+
+    /* Dedicated FAQ Page */
+    .faq-hero { text-align: center; padding: 72px 5% 44px; background: radial-gradient(circle at 50% 0%, rgba(245, 184, 0, 0.14), transparent 55%); border-bottom: 1px solid var(--border); }
+    .faq-hero h1 { font-size: clamp(2.1rem, 4.5vw, 3.2rem); font-weight: 900; }
+    .faq-hero h1 span { color: var(--gold); }
+    .faq-hero p { color: var(--muted); max-width: 580px; margin: 14px auto 0; line-height: 1.6; }
+    .faq-container { max-width: 860px; margin: 0 auto; padding: 52px 5% 80px; }
+    .faq-group { margin-bottom: 44px; }
+    .faq-group-title { display: flex; align-items: center; gap: 12px; font-size: 1.25rem; font-weight: 800; margin-bottom: 18px; }
+    .faq-group-icon { width: 34px; height: 34px; border-radius: 8px; background: rgba(245, 184, 0, 0.12); border: 1px solid rgba(245, 184, 0, 0.3); color: var(--gold); display: grid; place-items: center; font-size: 0.9rem; }
+    .faq-item { background: #14110b; border: 1px solid rgba(245, 184, 0, 0.22); border-radius: 12px; margin-bottom: 12px; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
+    .faq-item.open { border-color: rgba(245, 184, 0, 0.55); box-shadow: 0 0 0 1px rgba(245, 184, 0, 0.15); }
+    .faq-q { width: 100%; background: none; border: none; color: #f9fafb; padding: 18px 20px; text-align: left; font-size: 0.98rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; }
+    .faq-q i { color: var(--gold); transition: transform 0.25s; font-size: 0.85rem; }
+    .faq-item.open .faq-q i { transform: rotate(180deg); }
+    .faq-a { display: none; padding: 14px 20px 18px; border-top: 1px solid rgba(255, 255, 255, 0.06); color: var(--muted); font-size: 0.9rem; line-height: 1.65; }
+    .faq-item.open .faq-a { display: block; }
+    .faq-support-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 44px 24px; text-align: center; margin-top: 32px; }
+    .faq-support-card i.msg-ico { color: var(--gold); font-size: 2rem; margin-bottom: 14px; }
+    .faq-support-card h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; }
+    .faq-support-card p { color: var(--muted); font-size: 0.92rem; margin-bottom: 22px; }
+
+    /* Dedicated About Page */
+    .about-hero { text-align: center; padding: 78px 5% 52px; background: radial-gradient(circle at 50% 0%, rgba(245, 184, 0, 0.16), transparent 60%); border-bottom: 1px solid var(--border); }
+    .about-hero h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 900; color: var(--gold); }
+    .about-hero p { color: #d1d5db; max-width: 620px; margin: 14px auto 28px; line-height: 1.6; font-size: 1.05rem; }
+    .about-mission-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 38px; align-items: start; }
+    .commit-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+    .commit-item { display: flex; gap: 12px; margin-top: 18px; }
+    .commit-item i { color: var(--gold); margin-top: 3px; }
+    .commit-item h4 { font-size: 0.98rem; margin-bottom: 3px; }
+    .commit-item p { color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+    .about-step-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px 20px; text-align: left; }
+    .about-step-num { width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: #05060a; font-weight: 900; font-size: 0.92rem; display: grid; place-items: center; margin-bottom: 14px; }
+    .review-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+    .review-stars { color: var(--gold); font-size: 0.88rem; margin-bottom: 14px; }
+    .review-text { color: #d1d5db; font-size: 0.9rem; line-height: 1.6; margin-bottom: 20px; }
+    .review-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+    .review-badge { background: rgba(245, 184, 0, 0.12); border: 1px solid rgba(245, 184, 0, 0.35); color: var(--gold); font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .social-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 30px 22px; text-align: center; text-decoration: none; color: inherit; display: block; transition: transform 0.25s, border-color 0.25s; }
+    .social-card:hover { transform: translateY(-4px); border-color: rgba(245, 184, 0, 0.45); }
+    .social-ico { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; margin: 0 auto 14px; font-size: 1.3rem; }
+    .yellow-cta { background: var(--gold); color: #05060a; border-radius: 20px; padding: 52px 24px; text-align: center; position: relative; overflow: hidden; }
+    .yellow-cta .pill-dark { background: rgba(5, 6, 10, 0.12); color: #05060a; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+    .yellow-cta h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 900; margin-bottom: 10px; }
+    .yellow-cta p { max-width: 560px; margin: 0 auto 24px; font-size: 0.98rem; opacity: 0.9; line-height: 1.55; }
+    .btn-dark { background: #0b0e17; color: #fff; border: none; padding: 13px 26px; border-radius: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+
+    /* Footer */
+    .footer-strip { background: #090c15; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 28px 5%; }
+    .footer-strip-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; text-align: center; }
+    .footer-strip strong { display: block; font-size: 1.5rem; color: var(--gold); }
+    .footer-strip span { color: var(--muted); font-size: 0.82rem; }
+    footer { background: #05070e; padding: 52px 5% 24px; }
+    .footer-main { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.2fr; gap: 36px; }
+    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; cursor: pointer; }
+    .footer-links a:hover { color: var(--gold); }
+    .footer-bottom { max-width: 1200px; margin: 36px auto 0; padding-top: 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 0.82rem; }
+
+    /* Scroll Reveal */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.65s ease, transform 0.65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Exact Full-Screen Auth Overlay (Signup + Login) */
+    .auth-screen { position: fixed; inset: 0; z-index: 3000; background: var(--auth-bg); display: flex; justify-content: center; align-items: center; padding: 20px; overflow-y: auto; }
+    .auth-back { position: fixed; top: 18px; left: 20px; z-index: 3010; }
+    .auth-card { width: 100%; max-width: 440px; background: rgba(15, 20, 34, 0.92); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 18px; padding: 34px 30px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+    .auth-card h2 { text-align: center; font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+    .auth-sub { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 22px; }
+    .auth-field { margin-bottom: 14px; }
+    .auth-field label { display: block; font-size: 0.84rem; color: #e5e7eb; margin-bottom: 6px; font-weight: 600; }
+    .auth-input-wrap { position: relative; }
+    .auth-input-wrap input { width: 100%; padding: 12px 42px 12px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e2433; color: #fff; font-size: 0.92rem; outline: none; }
+    .auth-input-wrap input:focus { border-color: var(--blue); }
+    .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; }
+    .btn-auth-primary { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 6px; }
+    .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.82rem; margin: 18px 0; }
+    .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #334155; }
+    .btn-google-auth { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .auth-switch { text-align: center; margin-top: 16px; font-size: 0.86rem; color: var(--muted); }
+    .auth-switch button { background: none; border: none; color: var(--gold); font-weight: 700; cursor: pointer; }
+
+    /* Deposit Modal */
+    .deposit-modal { position: fixed; inset: 0; z-index: 3200; background: rgba(0, 0, 0, 0.78); display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .deposit-card { width: 100%; max-width: 410px; background: var(--card); border: 1px solid rgba(245, 184, 0, 0.4); border-radius: 16px; padding: 28px; }
+    .deposit-card h3 { color: var(--gold); margin-bottom: 6px; font-size: 1.35rem; }
+    .deposit-card p { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+    .deposit-card input { width: 100%; padding: 11px 13px; border-radius: 8px; border: 1px solid #334155; background: #1e2433; color: #fff; margin-bottom: 12px; outline: none; }
+    .deposit-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .stats-grid, .grid-4, .footer-strip-grid { grid-template-columns: repeat(2, 1fr); }
+      .about-grid, .about-mission-grid, .grid-3, .grid-2, .process-cols, .footer-main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand" onclick="showMainPage('home')">
+      <div class="brand-box">AP</div>
+      <div>
+        <div class="brand-title">AP BATTLE ZONE</div>
+        <div class="brand-sub">ESPORTS GAMING</div>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a id="nav-home" class="active" onclick="showMainPage('home')">Home</a>
+      <a id="nav-tournaments" onclick="showMainPage('formats')">Tournaments</a>
+      <a id="nav-faq" onclick="showFaqPage()">FAQ</a>
+      <a id="nav-about" onclick="showAboutPage()">About</a>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="btn-ghost" id="nav-login-btn" onclick="openAuthScreen('login')">Login</button>
+      <button type="button" class="btn-gold" onclick="openAuthScreen('signup')">Play Now</button>
+    </div>
+  </header>
+
+  <!-- MAIN LANDING PAGE -->
+  <main id="main-view">
+    <section id="home" class="hero" style="max-width:none;">
+      <div class="pill"><i class="fa-solid fa-trophy"></i> Pakistan's Premier Free Fire Tournament Platform</div>
+      <h1>Compete. Win. Dominate.</h1>
+      <h2>AP Battle Zone Championship</h2>
+      <p>Join Pakistan's most trusted Free Fire esports platform. Compete in organized, skill-based tournaments and climb to the top of the leaderboard.</p>
+      <div class="hero-meta">Transparent scoring &bull; Fair gameplay &bull; Organized competition</div>
+      <div class="hero-cta">
+        <a href="#formats" class="btn-gold">Start Playing Now &rarr;</a>
+        <button type="button" class="btn-ghost" onclick="openAuthScreen('login')">Sign In</button>
+      </div>
+
+      <div class="stats-grid reveal">
+        <div class="stat-card"><i class="fa-solid fa-users"></i><div class="stat-val">35,000+</div><div class="stat-lbl">Active Players</div></div>
+        <div class="stat-card"><i class="fa-solid fa-trophy"></i><div class="stat-val">100+</div><div class="stat-lbl">Tournaments</div></div>
+        <div class="stat-card"><i class="fa-solid fa-medal"></i><div class="stat-val green">All Ranks</div><div class="stat-lbl">Skill Levels</div></div>
+        <div class="stat-card"><i class="fa-solid fa-award"></i><div class="stat-val">500+</div><div class="stat-lbl">Winners</div></div>
+      </div>
+    </section>
+
+    <section id="about" class="reveal">
+      <div class="sec-head">
+        <h2>What is AP Battle Zone?</h2>
+        <p>AP Battle Zone is Pakistan's leading esports platform dedicated to Free Fire tournaments. We provide a professional, transparent, and secure environment for players to showcase their skills and compete in organized tournaments.</p>
+      </div>
+      <div class="about-grid">
+        <div>
+          <div class="feature-row"><div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div><div><h4>100% Secure &amp; Transparent</h4><p>Every match and result is tracked and verified. Your account and progress are completely safe with us.</p></div></div>
+          <div class="feature-row"><div class="feature-icon"><i class="fa-solid fa-bolt"></i></div><div><h4>Fast Processing</h4><p>Quick account verification and support, so you spend less time waiting and more time competing.</p></div></div>
+          <div class="feature-row"><div class="feature-icon"><i class="fa-solid fa-trophy"></i></div><div><h4>Professional Tournaments</h4><p>Organized matches with clear rules, fair gameplay monitoring, and professional management.</p></div></div>
+          <div class="feature-row"><div class="feature-icon"><i class="fa-solid fa-users"></i></div><div><h4>Growing Community</h4><p>Join 35,000+ active players and compete against the best Free Fire talents in Pakistan.</p></div></div>
+        </div>
+        <div class="mission-box">
+          <div class="mission-inner">
+            <h3>Mission Statement</h3>
+            <p>To create a fair, transparent, and professional gaming ecosystem where Pakistani Free Fire players can compete, improve, and grow their esports careers without any barriers.</p>
+          </div>
+          <div class="mission-stats">
+            <div class="mini-stat"><strong>24/7</strong><span>Support Available</span></div>
+            <div class="mini-stat green"><strong>100%</strong><span>Fair Play</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="why-join" class="reveal">
+      <div class="sec-head">
+        <h2>Why Join AP Battle Zone?</h2>
+        <p>We offer the most competitive and rewarding Free Fire tournament experience in Pakistan</p>
+      </div>
+      <div class="grid-3">
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-trophy"></i></div><h3>Competitive Tournaments</h3><p>Organized Solo, Duo, and Squad tournaments with structured brackets and verified results.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-bullseye"></i></div><h3>Multiple Game Modes</h3><p>Compete in Solo, Duo, or Squad matches. Choose your preferred battle style and dominate.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-regular fa-clock"></i></div><h3>Daily Tournaments</h3><p>New tournaments every day. Never miss a chance to compete and climb the ranks.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-shield"></i></div><h3>Fair Play Guaranteed</h3><p>Anti-cheat measures, match monitoring, and strict rules ensure fair competition for everyone.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-arrow-trend-up"></i></div><h3>Skill-Based Ranking</h3><p>Climb the leaderboard, showcase your stats, and earn recognition as a top player.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-globe"></i></div><h3>Easy Access</h3><p>Simple registration, easy coin purchase, and instant access to tournaments. Start playing in minutes.</p></div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="reveal">
+      <div class="sec-head">
+        <h2>How It Works</h2>
+        <p>Get started in 4 simple steps</p>
+      </div>
+      <div class="grid-4">
+        <div class="step-card"><div class="step-num">1</div><i class="fa-regular fa-user"></i><h3>Create Account</h3><p>Sign up with your email and create your player profile in seconds</p></div>
+        <div class="step-card"><div class="step-num">2</div><i class="fa-solid fa-coins"></i><h3>Top Up Wallet</h3><p>Add funds to your wallet through your preferred supported payment method</p></div>
+        <div class="step-card"><div class="step-num">3</div><i class="fa-solid fa-trophy"></i><h3>Join Tournament</h3><p>Browse available tournaments and register your team to compete</p></div>
+        <div class="step-card"><div class="step-num">4</div><i class="fa-solid fa-award"></i><h3>Compete &amp; Rank Up</h3><p>Play your best, climb the leaderboard, and track your results on your dashboard</p></div>
+      </div>
+    </section>
+
+    <section id="formats" class="reveal">
+      <div class="sec-head">
+        <h2>Tournament Formats</h2>
+        <p>Structured competition for every game mode. Compete, rank up, and grow your esports career!</p>
+      </div>
+      <div class="grid-3">
+        <div class="format-card">
+          <i class="fa-solid fa-sword" style="color:var(--blue);font-size:1.8rem;"></i>
+          <h3 style="margin-top:12px;">Solo</h3>
+          <div class="prize-big blue">5,000</div>
+          <small style="color:var(--muted);">Coins Prize Pool</small>
+          <div class="place-list">
+            <div class="place-row"><span>1st Place</span><strong style="color:var(--gold);">2,500</strong></div>
+            <div class="place-row"><span>2nd Place</span><strong style="color:#d1d5db;">1,500</strong></div>
+            <div class="place-row"><span>3rd Place</span><strong style="color:#ea580c;">1,000</strong></div>
+          </div>
+          <div class="entry-line">Entry Fee: <strong>50 coins</strong></div>
+          <button type="button" class="btn-ghost" onclick="joinTournamentRTDB('Solo', 50)">Join Solo</button>
+        </div>
+
+        <div class="format-card popular">
+          <div class="popular-tag">MOST POPULAR</div>
+          <i class="fa-solid fa-user-group" style="color:var(--gold);font-size:1.8rem;"></i>
+          <h3 style="margin-top:12px;">Duo</h3>
+          <div class="prize-big gold">6,200</div>
+          <small style="color:var(--muted);">Coins Prize Pool</small>
+          <div class="place-list">
+            <div class="place-row"><span>1st Place</span><strong style="color:var(--gold);">3,200</strong></div>
+            <div class="place-row"><span>2nd Place</span><strong style="color:#d1d5db;">2,000</strong></div>
+            <div class="place-row"><span>3rd Place</span><strong style="color:#ea580c;">1,000</strong></div>
+          </div>
+          <div class="entry-line">Entry Fee: <strong>100 coins</strong></div>
+          <button type="button" class="btn-gold" onclick="joinTournamentRTDB('Duo', 100)">Join Duo</button>
+        </div>
+
+        <div class="format-card">
+          <i class="fa-solid fa-users" style="color:var(--purple);font-size:1.8rem;"></i>
+          <h3 style="margin-top:12px;">Squad</h3>
+          <div class="prize-big purple">7,000</div>
+          <small style="color:var(--muted);">Coins Prize Pool</small>
+          <div class="place-list">
+            <div class="place-row"><span>1st Place</span><strong style="color:var(--gold);">3,500</strong></div>
+            <div class="place-row"><span>2nd Place</span><strong style="color:#d1d5db;">2,200</strong></div>
+            <div class="place-row"><span>3rd Place</span><strong style="color:#ea580c;">1,300</strong></div>
+          </div>
+          <div class="entry-line">Entry Fee: <strong>200 coins</strong></div>
+          <button type="button" class="btn-ghost" onclick="joinTournamentRTDB('Squad', 200)">Join Squad</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="payments" class="reveal">
+      <div class="banner-box">
+        <i class="fa-regular fa-circle-check"></i>
+        <h2 style="font-size:2rem;margin-bottom:10px;">Fair &amp; Transparent Results</h2>
+        <p style="color:#d1d5db;max-width:720px;margin:0 auto;">Every match result is verified and rewards are credited within 24 hours of tournament completion. We maintain complete transparency with our scoring and distributions.</p>
+      </div>
+
+      <div class="sec-head">
+        <h2>Easy &amp; Secure Payments</h2>
+        <p>Multiple payment methods supported for your convenience. Instant verification and secure transactions.</p>
+      </div>
+      <div class="grid-2">
+        <div class="pay-card" onclick="openDepositModal('JazzCash')"><div class="pay-icon"><i class="fa-regular fa-credit-card"></i></div><h4>JazzCash</h4><small style="color:var(--muted);">Instant Transfer &bull; Submit Proof</small></div>
+        <div class="pay-card" onclick="openDepositModal('EasyPaisa')"><div class="pay-icon"><i class="fa-regular fa-credit-card"></i></div><h4>EasyPaisa</h4><small style="color:var(--muted);">Instant Transfer &bull; Submit Proof</small></div>
+      </div>
+
+      <div class="process-box">
+        <h3 style="text-align:center;color:var(--gold);margin-bottom:22px;">Payment Process</h3>
+        <div class="process-top">
+          <div class="proc-circle">1</div>
+          <div class="proc-circle">2</div>
+          <div class="proc-circle">3</div>
+        </div>
+        <div class="process-cols">
+          <div><h4>Send Payment</h4><p>Transfer coins amount to our provided account using any supported payment method</p></div>
+          <div><h4>Upload Screenshot</h4><p>Submit payment proof screenshot through your dashboard for verification</p></div>
+          <div><h4>Get Coins Instantly</h4><p>Admin verifies and credits coins to your wallet within 24 hours</p></div>
+        </div>
+        <div class="process-foot">
+          <div><strong>&lt; 24hrs</strong><span>Verification Time</span></div>
+          <div><strong style="color:var(--green);">100%</strong><span>Secure &amp; Safe</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="sec-head">
+        <h2>Trusted by Thousands</h2>
+        <p>Join Pakistan's most active Free Fire community</p>
+      </div>
+      <div class="grid-3">
+        <div class="trust-card"><i class="fa-solid fa-users" style="color:var(--blue);"></i><div class="num" style="color:var(--blue);">35,000+</div><h4 style="margin-top:8px;">Active Players</h4><p style="color:var(--muted);font-size:0.88rem;margin-top:6px;">Growing community of passionate Free Fire players competing daily</p></div>
+        <div class="trust-card"><i class="fa-solid fa-trophy" style="color:var(--green);"></i><div class="num" style="color:var(--green);">100+</div><h4 style="margin-top:8px;">Tournaments Hosted</h4><p style="color:var(--muted);font-size:0.88rem;margin-top:6px;">Organized competitive events completed since our launch</p></div>
+        <div class="trust-card"><i class="fa-solid fa-award" style="color:var(--gold);"></i><div class="num" style="color:var(--gold);">500+</div><h4 style="margin-top:8px;">Tournament Winners</h4><p style="color:var(--muted);font-size:0.88rem;margin-top:6px;">Players who have won prizes and withdrawn their earnings</p></div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="cta-box">
+        <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--gold);font-size:2.2rem;margin-bottom:14px;"></i>
+        <h2 style="font-size:clamp(1.8rem,4vw,2.7rem);font-weight:900;">Ready to Start Your Winning Journey?</h2>
+        <p style="color:#d1d5db;max-width:650px;margin:12px auto 26px;">Join thousands of players in competitive Free Fire tournaments. Sign up now and get instant access to upcoming matches!</p>
+        <div class="hero-cta">
+          <button type="button" class="btn-gold" onclick="openAuthScreen('signup')">Create Free Account &rarr;</button>
+          <button type="button" class="btn-ghost" onclick="openAuthScreen('login')">Sign In</button>
+        </div>
+        <div class="cta-checks">
+          <span><i class="fa-regular fa-circle-check"></i> Free Registration</span>
+          <span><i class="fa-regular fa-circle-check"></i> Instant Access</span>
+          <span><i class="fa-regular fa-circle-check"></i> No Hidden Fees</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DEDICATED FAQ / HELP CENTER PAGE -->
+  <div id="faq-view" class="hidden">
+    <div class="faq-hero">
+      <div class="pill"><i class="fa-regular fa-circle-question"></i> HELP CENTER</div>
+      <h1>Frequently Asked <span>Questions</span></h1>
+      <p>Everything you need to know about tournaments, payments, and your AP Battle Zone account.</p>
+    </div>
+
+    <div class="faq-container">
+      <div class="faq-group">
+        <div class="faq-group-title"><div class="faq-group-icon"><i class="fa-solid fa-bolt"></i></div> Getting Started</div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>How do I create an account on AP Battle Zone?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Click 'Sign Up' on the homepage, enter your name, email, and password, then verify your email. Once verified, add your Free Fire UID in your profile to start joining tournaments.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Is AP Battle Zone free to join?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Creating an account is completely free. Individual tournaments have entry fees that vary by prize pool — typically Rs.20 to Rs.200 per slot.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>What is a Free Fire UID and how do I find it?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Your Free Fire UID is your unique in-game player ID. Open Free Fire, tap your profile icon in the top-left corner, and your UID is displayed below your name.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>What age do I need to be to participate?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">You must be at least 18 years old to register, deposit funds, enter paid tournaments, or withdraw winnings.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Can I participate from anywhere in Pakistan?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Yes. AP Battle Zone is open to all Pakistani players regardless of city or province. All you need is a stable internet connection and a Free Fire account.</div>
+        </div>
+      </div>
+
+      <div class="faq-group">
+        <div class="faq-group-title"><div class="faq-group-icon"><i class="fa-solid fa-trophy"></i></div> Tournaments &amp; Gameplay</div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>How do I join a tournament?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Go to Tournaments, browse available matches, click on one you want to join, pay the entry fee from your wallet, and your slot is confirmed. You will receive the room ID and password 15 minutes before match time.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>What game modes are available?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">We host Solo, Duo, and Squad tournaments across Battle Royale and Clash Squad modes. New formats are added regularly based on community demand.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>How are winners determined?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Winners are ranked by kills and placement (Booyah). Each tournament listing specifies the exact scoring formula. Players must submit a screenshot of results within 10 minutes of match end.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Is there a minimum rank required to join tournaments?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Basic tournaments are open to all ranks. Some premium tournaments require a minimum rank of Gold III or above to ensure competitive balance. Rank requirements are shown on each tournament listing.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>What happens if I miss my scheduled tournament?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">If you miss your tournament without reporting a technical issue beforehand, your entry fee is forfeited. If there is a platform-side problem causing the cancellation, a full refund is issued automatically.</div>
+        </div>
+      </div>
+
+      <div class="faq-group">
+        <div class="faq-group-title"><div class="faq-group-icon"><i class="fa-regular fa-credit-card"></i></div> Payments &amp; Withdrawals</div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>How do I deposit money into my wallet?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Go to Wallet &rarr; Deposit. We accept EasyPaisa and JazzCash transfers. Deposits are credited within minutes after admin verification.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Which withdrawal methods are supported?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">We support withdrawals to EasyPaisa and JazzCash. Enter your registered mobile number and the amount, and funds are transferred within 1–24 hours on business days.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Is there a minimum withdrawal amount?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">The minimum withdrawal amount is Rs.200. There is no maximum limit, but large withdrawals above Rs.10,000 may require additional identity verification.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Are there any fees on withdrawals?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">AP Battle Zone does not charge platform fees on withdrawals. Standard EasyPaisa and JazzCash transfer charges may apply depending on your mobile network.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>How long does it take to receive prize money?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Prize money is credited to your AP Battle Zone wallet immediately after results are verified, typically within 30–60 minutes of match completion. Withdrawals to EasyPaisa or JazzCash are processed within 1–24 hours.</div>
+        </div>
+      </div>
+
+      <div class="faq-group">
+        <div class="faq-group-title"><div class="faq-group-icon"><i class="fa-regular fa-circle-question"></i></div> Technical &amp; Account</div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>I forgot my password. How do I reset it?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Click 'Forgot Password' on the login page, enter your registered email, and we will send a password reset link. Check your spam folder if you do not receive it within 5 minutes.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>My account has been suspended. What should I do?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">Account suspensions are issued for violations such as cheating, fraudulent deposits, or abusive behaviour. Contact our support team via the Support page with your account details to review the suspension.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>Can I change my Free Fire UID after registering?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">UID changes are allowed once every 30 days and require admin approval. Submit a UID change request from your Profile settings. Pending approvals typically take 24–48 hours.</div>
+        </div>
+        <div class="faq-item open">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)"><span>The app is not loading properly. What should I try?</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="faq-a">First, clear your browser cache and refresh. If the problem persists, try a different browser or device. For ongoing issues, contact support via the Support page and include your device model and browser version.</div>
+        </div>
+      </div>
+
+      <div class="faq-support-card">
+        <i class="fa-regular fa-message msg-ico"></i>
+        <h3>Still have questions?</h3>
+        <p>Our support team is available 24/7 and typically responds within a few minutes.</p>
+        <button type="button" class="btn-gold" onclick="openAuthScreen('login')">
+          <i class="fa-regular fa-message"></i> Contact Support
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED ABOUT PAGE -->
+  <div id="about-view" class="hidden">
+    <div class="about-hero">
+      <div class="pill"><i class="fa-solid fa-trophy"></i> PAKISTAN'S #1 FREE FIRE PLATFORM</div>
+      <h1>AP Battle Zone</h1>
+      <p>Pakistan's Premier Free Fire Tournament Platform — where skill meets competitive esports.</p>
+      <div class="hero-cta">
+        <button type="button" class="btn-gold" onclick="openAuthScreen('signup')"><i class="fa-solid fa-gamepad"></i> Join Free — Start Competing</button>
+        <button type="button" class="btn-ghost" onclick="showMainPage('formats')">View Live Tournaments &rarr;</button>
+      </div>
+      <div class="stats-grid" style="margin:48px auto 0;">
+        <div class="stat-card"><i class="fa-solid fa-users"></i><div class="stat-val">35,000+</div><div class="stat-lbl">Active Players</div></div>
+        <div class="stat-card"><i class="fa-solid fa-trophy"></i><div class="stat-val">500+</div><div class="stat-lbl">Tournaments Hosted</div></div>
+        <div class="stat-card"><i class="fa-solid fa-layer-group"></i><div class="stat-val">All Ranks</div><div class="stat-lbl">Skill Levels</div></div>
+        <div class="stat-card"><i class="fa-solid fa-headset"></i><div class="stat-val">24/7</div><div class="stat-lbl">Support</div></div>
+      </div>
+    </div>
+
+    <section>
+      <div class="about-mission-grid">
+        <div>
+          <div class="pill" style="margin-bottom:14px;"><i class="fa-solid fa-trophy"></i> OUR MISSION</div>
+          <h2 style="font-size:clamp(1.9rem,3.6vw,2.6rem);font-weight:900;line-height:1.15;margin-bottom:18px;">Built for Pakistani <span style="color:var(--gold);">Free Fire Players</span></h2>
+          <p style="color:#d1d5db;line-height:1.7;margin-bottom:16px;">We built AP Battle Zone to give Pakistani Free Fire players a legitimate, transparent competitive platform where skill is the only thing that matters. For too long, players had no trustworthy arena to showcase their talent and compete in what they love.</p>
+          <p style="color:var(--muted);line-height:1.7;">Our platform is designed from the ground up for Pakistani gamers — with local payment methods, Urdu-friendly support, and prize structures that make sense for the community. Every feature we ship starts with one question: does this help our players compete better and win fairly?</p>
+        </div>
+        <div class="commit-card">
+          <h3 style="font-size:1.15rem;display:flex;align-items:center;gap:10px;"><i class="fa-solid fa-bullseye" style="color:var(--gold);"></i> Our Commitments</h3>
+          <div class="commit-item"><i class="fa-regular fa-circle-check"></i><div><h4>100% Transparent Results</h4><p>Match results verified with proof screenshots. No manipulation, ever.</p></div></div>
+          <div class="commit-item"><i class="fa-regular fa-circle-check"></i><div><h4>Instant Prize Delivery</h4><p>Winnings hit your wallet the moment results are confirmed — no manual delays.</p></div></div>
+          <div class="commit-item"><i class="fa-regular fa-circle-check"></i><div><h4>Zero Tolerance for Cheating</h4><p>Hackers and exploiters are permanently banned. We protect every fair player.</p></div></div>
+          <div class="commit-item"><i class="fa-regular fa-circle-check"></i><div><h4>Community-First Decisions</h4><p>Pricing, formats, and features are shaped by player feedback and community votes.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top:20px;">
+      <div class="sec-head">
+        <div class="pill" style="margin-bottom:12px;"><i class="fa-solid fa-bolt"></i> SIMPLE PROCESS</div>
+        <h2 class="white">How It <span>Works</span></h2>
+        <p>From sign-up to cash withdrawal in four straightforward steps.</p>
+      </div>
+      <div class="grid-4">
+        <div class="about-step-card"><div class="about-step-num">1</div><i class="fa-solid fa-user-plus" style="color:var(--gold);margin-bottom:10px;"></i><h4>Create Account</h4><p style="color:var(--muted);font-size:0.86rem;line-height:1.5;margin-top:6px;">Sign up for free in under a minute. Add your Free Fire UID and verify your account to get started.</p></div>
+        <div class="about-step-card"><div class="about-step-num">2</div><i class="fa-solid fa-trophy" style="color:var(--gold);margin-bottom:10px;"></i><h4>Join Tournament</h4><p style="color:var(--muted);font-size:0.86rem;line-height:1.5;margin-top:6px;">Browse active tournaments, choose your mode — Solo, Duo, or Squad — pay the entry fee, and secure your slot.</p></div>
+        <div class="about-step-card"><div class="about-step-num">3</div><i class="fa-solid fa-crosshairs" style="color:var(--gold);margin-bottom:10px;"></i><h4>Play &amp; Compete</h4><p style="color:var(--muted);font-size:0.86rem;line-height:1.5;margin-top:6px;">Get room ID and password before match time. Jump in, compete hard, and submit your results screenshot.</p></div>
+        <div class="about-step-card"><div class="about-step-num">4</div><i class="fa-solid fa-wallet" style="color:var(--gold);margin-bottom:10px;"></i><h4>Withdraw Winnings</h4><p style="color:var(--muted);font-size:0.86rem;line-height:1.5;margin-top:6px;">Prize money lands in your wallet instantly after verification. Withdraw to EasyPaisa or JazzCash anytime.</p></div>
+      </div>
+    </section>
+
+    <section style="padding-top:20px;">
+      <div class="sec-head">
+        <div class="pill" style="margin-bottom:12px;"><i class="fa-regular fa-star"></i> WHY CHOOSE US</div>
+        <h2 class="white">Why <span>AP Battle Zone</span></h2>
+        <p>Everything you need for a serious competitive Free Fire experience.</p>
+      </div>
+      <div class="grid-3">
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-bolt"></i></div><h3>Instant Withdrawals</h3><p>Winnings are credited to your wallet immediately after match results are confirmed. No waiting, no delays.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div><h3>Fair Play</h3><p>Every match is monitored for fair play. Cheaters and hackers are permanently banned with zero tolerance.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-users"></i></div><h3>Multiple Modes</h3><p>Compete in Solo, Duo, or Squad tournaments. New modes and formats are added regularly based on player demand.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-regular fa-star"></i></div><h3>Weekly Leaderboard</h3><p>Climb the weekly leaderboard and earn bonus rewards. Top players get featured and extra recognition.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-gift"></i></div><h3>Coin Rewards</h3><p>Earn coins by completing daily tasks and referring friends. Use coins to enter tournaments.</p></div>
+        <div class="box-card"><div class="feature-icon"><i class="fa-solid fa-phone"></i></div><h3>24/7 Support</h3><p>Our support team is available around the clock via in-app chat and WhatsApp to resolve any issue fast.</p></div>
+      </div>
+    </section>
+
+    <section style="padding-top:20px;">
+      <div class="sec-head">
+        <div class="pill" style="margin-bottom:12px;"><i class="fa-solid fa-users"></i> PLAYER STORIES</div>
+        <h2 class="white">What Players <span>Say</span></h2>
+        <p>Real experiences from our community of competitive players.</p>
+      </div>
+      <div class="grid-3">
+        <div class="review-card">
+          <div>
+            <div class="review-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+            <p class="review-text">&ldquo;I've tried other platforms but AP Battle Zone is the only one that actually pays fast. Withdrew my first prize within an hour. Legit and professional.&rdquo;</p>
+          </div>
+          <div class="review-foot">
+            <div><strong style="font-size:0.9rem;">Ahmed Raza</strong><div style="color:var(--muted);font-size:0.76rem;">Solo Player &bull; Lahore</div></div>
+            <span class="review-badge">Top 10 Player</span>
+          </div>
+        </div>
+        <div class="review-card">
+          <div>
+            <div class="review-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+            <p class="review-text">&ldquo;Our squad has won multiple Squad tournaments here. The room system works smoothly and admin verification is quick. No drama, pure competition.&rdquo;</p>
+          </div>
+          <div class="review-foot">
+            <div><strong style="font-size:0.9rem;">Bilal &amp; Team</strong><div style="color:var(--muted);font-size:0.76rem;">Squad Captain &bull; Karachi</div></div>
+            <span class="review-badge">Tournament Winner</span>
+          </div>
+        </div>
+        <div class="review-card">
+          <div>
+            <div class="review-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+            <p class="review-text">&ldquo;Finally a Pakistani gaming platform that's transparent. You can see every transaction in your wallet history. Nothing hidden. That's what trust looks like.&rdquo;</p>
+          </div>
+          <div class="review-foot">
+            <div><strong style="font-size:0.9rem;">Usman Tariq</strong><div style="color:var(--muted);font-size:0.76rem;">Duo Mode &bull; Rawalpindi</div></div>
+            <span class="review-badge">Regular Competitor</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top:20px;">
+      <div class="sec-head">
+        <div class="pill" style="margin-bottom:12px;"><i class="fa-solid fa-phone"></i> GET IN TOUCH</div>
+        <h2 class="white">Connect With <span>Us</span></h2>
+        <p>Have a question, suggestion, or just want to talk Free Fire? Our team is always online.</p>
+      </div>
+      <div class="grid-3">
+        <a class="social-card" href="https://whatsapp.com/channel/0029VbDbaOm1XqubffQTCl3k" target="_blank" rel="noopener noreferrer">
+          <div class="social-ico" style="background:rgba(34,197,94,0.14);color:#22c55e;"><i class="fa-brands fa-whatsapp"></i></div>
+          <h4>WhatsApp Support</h4>
+          <p style="color:var(--muted);font-size:0.84rem;margin:6px 0 12px;">Fastest response — avg. reply under 30 minutes</p>
+          <span style="color:#22c55e;font-weight:700;font-size:0.86rem;">Chat Now &rarr;</span>
+        </a>
+        <a class="social-card" href="https://www.instagram.com/apbattlezoneofficial?stkn=MW1neW1ud29yMThjdQ==" target="_blank" rel="noopener noreferrer">
+          <div class="social-ico" style="background:rgba(236,72,153,0.14);color:#ec4899;"><i class="fa-brands fa-instagram"></i></div>
+          <h4>Instagram</h4>
+          <p style="color:var(--muted);font-size:0.84rem;margin:6px 0 12px;">Follow for tournament announcements &amp; highlights</p>
+          <span style="color:#ec4899;font-weight:700;font-size:0.86rem;">Follow Us &rarr;</span>
+        </a>
+        <a class="social-card" href="https://www.tiktok.com/@ap.battle.zone.official?_r=1&_t=ZS-99v5lkgmg7R" target="_blank" rel="noopener noreferrer">
+          <div class="social-ico" style="background:rgba(56,189,248,0.14);color:#38bdf8;"><i class="fa-brands fa-tiktok"></i></div>
+          <h4>TikTok</h4>
+          <p style="color:var(--muted);font-size:0.84rem;margin:6px 0 12px;">Tournament clips, gameplay tips &amp; updates</p>
+          <span style="color:#38bdf8;font-weight:700;font-size:0.86rem;">Follow Us &rarr;</span>
+        </a>
+      </div>
+      <p style="text-align:center;color:var(--muted);font-size:0.82rem;margin-top:26px;"><i class="fa-solid fa-location-dot" style="color:var(--gold);margin-right:6px;"></i> Based in Pakistan &bull; Serving players nationwide</p>
+    </section>
+
+    <section style="padding-top:10px;">
+      <div class="yellow-cta">
+        <div class="pill-dark"><i class="fa-solid fa-bolt"></i> START TODAY</div>
+        <h2>Ready to Compete?</h2>
+        <p>Join 35,000+ Pakistani players already competing on AP Battle Zone. Your first tournament is just one click away.</p>
+        <button type="button" class="btn-dark" onclick="openAuthScreen('signup')"><i class="fa-solid fa-gamepad"></i> Sign Up — It's Free</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer-strip">
+    <div class="footer-strip-grid">
+      <div><strong>35K+</strong><span>Active Players</span></div>
+      <div><strong>500+</strong><span>Tournaments Hosted</span></div>
+      <div><strong>All Ranks</strong><span>Skill Levels</span></div>
+      <div><strong>24/7</strong><span>Support</span></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-main">
+      <div>
+        <div class="brand" onclick="showMainPage('home')">
+          <div class="brand-box">AP</div>
+          <div>
+            <div class="brand-title">AP BATTLE ZONE</div>
+            <div class="brand-sub">ESPORTS GAMING</div>
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:0.88rem;line-height:1.6;margin-top:14px;">Pakistan's most trusted Free Fire esports platform. Compete, sharpen your skills, and climb the ranks.</p>
+      </div>
+      <div>
+        <h4 style="font-size:0.85rem;letter-spacing:1px;">PLATFORM</h4>
+        <ul class="footer-links">
+          <li><a onclick="showMainPage('home')">&bull; Home</a></li>
+          <li><a onclick="showMainPage('formats')">&bull; Tournaments</a></li>
+          <li><a onclick="openAuthScreen('login')">&bull; Leaderboard</a></li>
+          <li><a onclick="showFaqPage()">&bull; FAQ</a></li>
+          <li><a onclick="showAboutPage()">&bull; About</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="font-size:0.85rem;letter-spacing:1px;">ACCOUNT</h4>
+        <ul class="footer-links">
+          <li><a onclick="openAuthScreen('signup')">&bull; Create Account</a></li>
+          <li><a onclick="openAuthScreen('login')">&bull; Sign In</a></li>
+          <li><a onclick="openAuthScreen('login')">&bull; Forgot Password</a></li>
+          <li><a onclick="showAboutPage()">&bull; Player Guidelines</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="font-size:0.85rem;letter-spacing:1px;">WHY US</h4>
+        <ul class="footer-links">
+          <li><i class="fa-solid fa-shield-halved" style="color:var(--gold);margin-right:6px;"></i> Zero-tolerance fair play</li>
+          <li><i class="fa-solid fa-wallet" style="color:var(--gold);margin-right:6px;"></i> EasyPaisa &amp; JazzCash payouts</li>
+          <li><i class="fa-solid fa-trophy" style="color:var(--gold);margin-right:6px;"></i> Solo, Duo &amp; Squad modes</li>
+          <li><i class="fa-solid fa-chart-simple" style="color:var(--gold);margin-right:6px;"></i> Real-time leaderboard</li>
+          <li><i class="fa-solid fa-book-open" style="color:var(--gold);margin-right:6px;"></i> Player guidelines &amp; support</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 AP Battle Zone. All rights reserved.</span>
+      <span>Privacy Policy &nbsp; Terms of Service &nbsp; Fair Play</span>
+    </div>
+  </footer>
+
+  <!-- Full-Screen Auth View (Matches Create Account / Sign In Screen) -->
+  <div id="auth-overlay" class="auth-screen hidden">
+    <button type="button" class="btn-ghost auth-back" onclick="closeAuthScreen()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+    <div class="auth-card">
+      <h2 id="auth-heading">Create Account</h2>
+      <p class="auth-sub" id="auth-sub">Sign up to get started</p>
+      <form id="auth-form" onsubmit="submitAuthForm(event)">
+        <div class="auth-field" id="name-field">
+          <label for="auth-name">Full Name</label>
+          <div class="auth-input-wrap">
+            <input type="text" id="auth-name" placeholder="John Doe" />
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="auth-email">Email</label>
+          <div class="auth-input-wrap">
+            <input type="email" id="auth-email" required placeholder="your@email.com" />
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="auth-password" required placeholder="••••••••" />
+            <button type="button" class="eye-btn" onclick="togglePass('auth-password')"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <div class="auth-field" id="confirm-field">
+          <label for="auth-confirm">Confirm Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="auth-confirm" placeholder="••••••••" />
+            <button type="button" class="eye-btn" onclick="togglePass('auth-confirm')"><i class="fa-regular fa-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn-auth-primary" id="auth-submit-btn">Sign Up</button>
+      </form>
+
+      <div class="auth-divider">Or continue with</div>
+      <button type="button" class="btn-google-auth" onclick="signInGoogle()">
+        <i class="fa-brands fa-google" style="color:#ea4335;"></i> Continue with Google
+      </button>
+
+      <div class="auth-switch" id="auth-switch-text">
+        Already have an account? <button type="button" onclick="setAuthMode('login')">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposit Proof Modal -->
+  <div id="deposit-modal" class="deposit-modal hidden">
+    <div class="deposit-card">
+      <h3 id="deposit-title">Deposit Coins</h3>
+      <p>Transaction ID / reference enter karein taake Realtime Database mein pending request save ho.</p>
+      <form onsubmit="submitDepositModal(event)">
+        <input type="number" id="deposit-amount" min="50" required placeholder="Amount (e.g. 200)" />
+        <input type="text" id="deposit-trx" required placeholder="Transaction ID / Screenshot Ref" />
+        <div class="deposit-actions">
+          <button type="button" class="btn-ghost" style="flex:1;" onclick="closeDepositModal()">Cancel</button>
+          <button type="submit" class="btn-gold" style="flex:1;">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBAhgmoa0nV1CR-p_fJusUNduBt442UMQc",
+      authDomain: "ap-battle-zone.firebaseapp.com",
+      databaseURL: "https://ap-battle-zone-default-rtdb.firebaseio.com",
+      projectId: "ap-battle-zone",
+      storageBucket: "ap-battle-zone.firebasestorage.app",
+      messagingSenderId: "55435634559",
+      appId: "1:55435634559:web:9ea6509bfe214f0484dc4a",
+      measurementId: "G-6FP03BRM0D"
+    };
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+    const googleProvider = new firebase.auth.GoogleAuthProvider();
+    if (typeof firebase.analytics === "function") {
+      try { firebase.analytics(); } catch (_) {}
+    }
+
+    let authMode = 'signup';
+    let currentUser = null;
+    let activeUserRef = null;
+    let activeDepositMethod = 'JazzCash';
+
+    function safeUserKey(email) {
+      return email.toLowerCase().replace(/[.#$[\]]/g, '_');
+    }
+
+    function setActiveNav(id) {
+      document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+      const el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    }
+
+    function hideAllViews() {
+      document.getElementById('main-view').classList.add('hidden');
+      document.getElementById('faq-view').classList.add('hidden');
+      document.getElementById('about-view').classList.add('hidden');
+    }
+
+    function showMainPage(sectionId = 'home') {
+      hideAllViews();
+      document.getElementById('main-view').classList.remove('hidden');
+      setActiveNav(sectionId === 'formats' ? 'nav-tournaments' : 'nav-home');
+      const target = document.getElementById(sectionId);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showFaqPage() {
+      hideAllViews();
+      document.getElementById('faq-view').classList.remove('hidden');
+      setActiveNav('nav-faq');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAboutPage() {
+      hideAllViews();
+      document.getElementById('about-view').classList.remove('hidden');
+      setActiveNav('nav-about');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleFaq(btn) {
+      btn.parentElement.classList.toggle('open');
+    }
+
+    function openAuthScreen(mode = 'login') {
+      if (currentUser && mode === 'login') {
+        auth.signOut();
+        return;
+      }
+      setAuthMode(mode);
+      document.getElementById('auth-overlay').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeAuthScreen() {
+      document.getElementById('auth-overlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('auth-heading').textContent = isSignup ? 'Create Account' : 'Sign In';
+      document.getElementById('auth-sub').textContent = isSignup ? 'Sign up to get started' : 'Welcome back to AP Battle Zone';
+      document.getElementById('name-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('confirm-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-name').required = isSignup;
+      document.getElementById('auth-confirm').required = isSignup;
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'Sign Up' : 'Sign In';
+      document.getElementById('auth-switch-text').innerHTML = isSignup
+        ? 'Already have an account? <button type="button" onclick="setAuthMode(\'login\')">Sign In</button>'
+        : 'Don\'t have an account? <button type="button" onclick="setAuthMode(\'signup\')">Create Account</button>';
+    }
+
+    function togglePass(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function syncUserProfile(user, extraName = '') {
+      if (!user || !user.email) return;
+      const ref = database.ref('users/' + safeUserKey(user.email));
+      const snap = await ref.once('value');
+      const baseData = {
+        uid: user.uid,
+        name: extraName || user.displayName || 'Player',
+        email: user.email,
+        lastLogin: Date.now()
+      };
+      if (!snap.exists()) {
+        await ref.set({ ...baseData, coins: 0, wins: 0, matchesPlayed: 0, createdAt: Date.now() });
+      } else {
+        await ref.update(baseData);
+      }
+
+      if (activeUserRef) activeUserRef.off();
+      activeUserRef = ref;
+      activeUserRef.on('value', (s) => {
+        const profile = s.val() || {};
+        const btn = document.getElementById('nav-login-btn');
+        if (btn) btn.textContent = `${profile.name || 'Logout'} (${profile.coins ?? 0}c)`;
+      });
+    }
+
+    async function submitAuthForm(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      try {
+        if (authMode === 'signup') {
+          const name = document.getElementById('auth-name').value.trim();
+          const confirm = document.getElementById('auth-confirm').value;
+          if (pass !== confirm) return alert('Passwords match nahi kar rahe.');
+          const cred = await auth.createUserWithEmailAndPassword(email, pass);
+          await cred.user.updateProfile({ displayName: name });
+          await syncUserProfile(cred.user, name);
+        } else {
+          const cred = await auth.signInWithEmailAndPassword(email, pass);
+          await syncUserProfile(cred.user);
+        }
+        closeAuthScreen();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function signInGoogle() {
+      try {
+        const res = await auth.signInWithPopup(googleProvider);
+        await syncUserProfile(res.user);
+        closeAuthScreen();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function joinTournamentRTDB(mode, entryFee) {
+      if (!currentUser || !currentUser.email) {
+        openAuthScreen('login');
+        return;
+      }
+      const coinsRef = database.ref('users/' + safeUserKey(currentUser.email) + '/coins');
+      const tx = await coinsRef.transaction((curr) => {
+        const balance = Number(curr || 0);
+        if (balance < entryFee) return;
+        return balance - entryFee;
+      });
+      if (!tx.committed) {
+        alert(`Insufficient coins. ${mode} ke liye ${entryFee} coins chahiye.`);
+        return;
+      }
+      await database.ref('registrations/' + mode).push({
+        uid: currentUser.uid,
+        email: currentUser.email,
+        entryFee,
+        status: 'confirmed',
+        joinedAt: Date.now()
+      });
+      alert(`${mode} slot confirm ho gaya.`);
+    }
+
+    function openDepositModal(method) {
+      if (!currentUser) {
+        openAuthScreen('login');
+        return;
+      }
+      activeDepositMethod = method;
+      document.getElementById('deposit-title').textContent = `${method} Deposit Proof`;
+      document.getElementById('deposit-modal').classList.remove('hidden');
+    }
+
+    function closeDepositModal() {
+      document.getElementById('deposit-modal').classList.add('hidden');
+    }
+
+    async function submitDepositModal(e) {
+      e.preventDefault();
+      if (!currentUser) return openAuthScreen('login');
+      const amount = Number(document.getElementById('deposit-amount').value);
+      const trxId = document.getElementById('deposit-trx').value.trim();
+      await database.ref('deposits').push({
+        uid: currentUser.uid,
+        email: currentUser.email,
+        method: activeDepositMethod,
+        amount,
+        trxId,
+        status: 'pending',
+        createdAt: Date.now()
+      });
+      document.getElementById('deposit-amount').value = '';
+      document.getElementById('deposit-trx').value = '';
+      closeDepositModal();
+      alert('Deposit request Realtime Database mein save ho gayi.');
+    }
+
+    auth.onAuthStateChanged((user) => {
+      currentUser = user;
+      const btn = document.getElementById('nav-login-btn');
+      if (!user) {
+        if (activeUserRef) {
+          activeUserRef.off();
+          activeUserRef = null;
+        }
+        btn.textContent = 'Login';
+        return;
+      }
+      syncUserProfile(user);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  </script>
+</body>
+</html>
