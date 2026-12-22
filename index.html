@@ -401,6 +401,32 @@
     .up-empty button { width: auto; display: inline-flex; margin: 18px 0 0; padding: 11px 18px; font-size: 0.95rem; }
     @media (max-width: 900px) { .up-stats { grid-template-columns: 1fr 1fr; } .up-two { grid-template-columns: 1fr; } }
     @media (max-width: 520px) { .up-wrap { padding: 28px 16px; } .up-stats { grid-template-columns: 1fr; } }
+    /* Leaderboard Page */
+    .lb-wrap { max-width: 1324px; margin: 0 auto; padding: 40px 32px; }
+    .lb-center { text-align: center; }
+    .lb-center h1 { font-size: 1.9rem; margin: 14px 0 8px; }
+    .lb-center h1 i { color: var(--gold); margin-right: 10px; }
+    .lb-center p { color: var(--muted); }
+    .lb-tabs { display: inline-flex; gap: 6px; padding: 5px; margin-top: 26px; border: 1px solid #1e2537; border-radius: 12px; background: #0a0d17; }
+    .lb-tabs button { background: none; border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-weight: 700; font-size: 1rem; padding: 12px 26px; cursor: pointer; }
+    .lb-tabs button.active { color: var(--gold); background: rgba(245,184,0,0.16); border-color: rgba(245,184,0,0.45); }
+    .lb-reset { display: table; margin: 30px auto 0; padding: 10px 18px; border: 1px solid #2b3347; border-radius: 10px; background: #0f1320; color: var(--muted); font-size: 0.82rem; }
+    .lb-reset i { color: var(--gold); margin-right: 8px; }
+    .lb-reset b { color: var(--gold); font-size: 0.92rem; margin-left: 4px; }
+    .lb-title { font-size: 1.25rem; margin: 38px 0 22px; }
+    .lb-title i { color: #c084fc; margin-right: 10px; }
+    .lb-note { border: 1px solid rgba(34,197,94,0.35); border-radius: 14px; padding: 18px 16px; margin-bottom: 24px; background: linear-gradient(90deg, #04170f, #0b0f2a); font-size: 0.86rem; line-height: 1.6; }
+    .lb-note strong { display: block; color: var(--green); margin-bottom: 4px; }
+    .lb-row { display: flex; align-items: center; gap: 12px; padding: 16px 18px; min-height: 78px; margin-bottom: 12px; border: 1px solid #1e2537; border-radius: 14px; background: #0a0d17; }
+    .lb-row.r1 { background: #2b1e02; } .lb-row.r2 { background: #1b1d22; } .lb-row.r3 { background: #2e1202; }
+    .lb-row.ok { border: 2px solid rgba(34,197,94,0.45); }
+    .lb-rank { min-width: 40px; color: var(--muted); font-weight: 800; white-space: nowrap; }
+    .lb-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+    .lb-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 20px; background: rgba(34,197,94,0.16); color: var(--green); font-size: 0.72rem; }
+    .lb-wins { text-align: right; font-weight: 800; font-size: 1.1rem; }
+    .lb-wins small { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; }
+    .lb-empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+    @media (max-width: 520px) { .lb-wrap { padding: 24px 14px; } }
   </style>
 </head>
 <body>
@@ -630,6 +656,26 @@
         <div class="up-empty">No transactions yet<br><button type="button" class="up-btn gold" onclick="openBuyCoinsModal(400)">Buy Coins Now</button></div>
       </div>
     </div>
+  </div>
+
+  <!-- LEADERBOARD PAGE -->
+  <div id="leaderboard-view" class="lb-wrap hidden">
+    <button type="button" class="browse-back" onclick="openDashSection('dashboard')">&larr; Back to Dashboard</button>
+    <div class="lb-center">
+      <h1><i class="fa-solid fa-trophy"></i>Leaderboard</h1>
+      <p>Compete with other players for weekly and all-time glory!</p>
+      <div class="lb-tabs">
+        <button type="button" id="lb-tab-weekly" class="active" onclick="setLeaderboardTab('weekly')"><i class="fa-regular fa-calendar"></i> Weekly</button>
+        <button type="button" id="lb-tab-overall" onclick="setLeaderboardTab('overall')"><i class="fa-solid fa-trophy"></i> Overall</button>
+      </div>
+      <div id="lb-reset" class="lb-reset"><i class="fa-solid fa-stopwatch"></i>Resets Sunday PKT in <b id="lb-countdown">--</b></div>
+    </div>
+    <h2 class="lb-title"><i id="lb-title-icon" class="fa-regular fa-calendar"></i><span id="lb-title-text">Weekly Winners</span></h2>
+    <div class="lb-note">
+      <strong><i class="fa-solid fa-trophy"></i> Tournament Confirmation System</strong>
+      Top players are confirmed by administrators after tournament completion. Confirmed winners receive guaranteed rewards and special recognition.
+    </div>
+    <div id="lb-list"></div>
   </div>
 
   <!-- BROWSE TOURNAMENTS VIEW (Clean Empty State — No Tournament Listed) -->
@@ -1422,6 +1468,7 @@
     function hideAllViews() {
       document.getElementById('dashboard-view').classList.add('hidden');
       document.getElementById('profile-view').classList.add('hidden');
+      document.getElementById('leaderboard-view').classList.add('hidden');
       document.getElementById('browse-tournaments-view').classList.add('hidden');
       document.getElementById('support-view').classList.add('hidden');
       document.getElementById('wallet-view').classList.add('hidden');
@@ -1459,6 +1506,10 @@
         openProfileView();
         return;
       }
+      if (section === 'leaderboard') {
+        openLeaderboardView();
+        return;
+      }
       showDashboardView(`Loading ${section}...`);
       const extraPanels = ['guidelines'];
       extraPanels.forEach(p => {
@@ -1489,6 +1540,69 @@
       setActiveNav('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    /* Leaderboard — data sirf Firebase ke leaderboard/weekly aur leaderboard/overall se */
+    const LB_LIMITS = { weekly: 10, overall: 100 };
+    let lbTab = 'weekly';
+    let lbRef = null;
+
+    function openLeaderboardView() {
+      showLoader('Loading leaderboard...', 340);
+      hideAllViews();
+      document.getElementById('leaderboard-view').classList.remove('hidden');
+      document.getElementById('auth-nav-links').classList.remove('hidden');
+      document.getElementById('guest-nav-links').classList.add('hidden');
+      setActiveNav('nav-dash-leaderboard');
+      setLeaderboardTab('weekly');
+      updateLbCountdown();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setLeaderboardTab(tab) {
+      lbTab = tab;
+      const weekly = tab === 'weekly';
+      document.getElementById('lb-tab-weekly').classList.toggle('active', weekly);
+      document.getElementById('lb-tab-overall').classList.toggle('active', !weekly);
+      document.getElementById('lb-reset').classList.toggle('hidden', !weekly);
+      document.getElementById('lb-title-text').textContent = weekly ? 'Weekly Winners' : 'Overall Winners';
+      document.getElementById('lb-title-icon').className = weekly ? 'fa-regular fa-calendar' : 'fa-solid fa-trophy';
+      const list = document.getElementById('lb-list');
+      list.innerHTML = '<div class="lb-empty">Loading...</div>';
+      if (lbRef) lbRef.off();
+      lbRef = database.ref(`leaderboard/${tab}`);
+      lbRef.on('value', (snap) => renderLeaderboard(snap.val()), () => {
+        list.innerHTML = '<div class="lb-empty">Leaderboard load nahi ho saka.</div>';
+      });
+    }
+
+    function renderLeaderboard(data) {
+      const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      const rows = Object.values(data || {})
+        .filter(p => p && p.name)
+        .sort((a, b) => (Number(b.wins) || 0) - (Number(a.wins) || 0))
+        .slice(0, LB_LIMITS[lbTab]);
+      const icons = ['fa-solid fa-trophy" style="color:var(--gold)', 'fa-solid fa-medal" style="color:#cbd5e1', 'fa-solid fa-award" style="color:#f97316'];
+      const label = lbTab === 'weekly' ? 'Weekly Wins' : 'Total Wins';
+      const yes = v => v === true || v === 'true';
+      document.getElementById('lb-list').innerHTML = rows.length ? rows.map((p, i) => `
+        <div class="lb-row ${i < 3 ? `r${i + 1}` : ''} ${yes(p.confirmed) ? 'ok' : ''}">
+          <div class="lb-rank">${i < 3 ? `<i class="${icons[i]}"></i>` : `#${i + 1}`}${yes(p.confirmed) ? ' <i class="fa-regular fa-circle-check" style="color:var(--green)"></i>' : ''}</div>
+          <div class="lb-name">${esc(p.name)}${yes(p.star) ? ' <i class="fa-regular fa-star" style="color:var(--gold)"></i>' : ''}${yes(p.confirmed) ? '<span class="lb-badge">Confirmed</span>' : ''}</div>
+          <div class="lb-wins">${Number(p.wins) || 0}<small>${label}</small></div>
+        </div>
+      `).join('') : '<div class="lb-empty">No winners yet</div>';
+    }
+
+    // Sunday 00:00 Pakistan time (UTC+5) tak countdown
+    function updateLbCountdown() {
+      const week = 7 * 86400000;
+      const firstSunday = Date.UTC(1970, 0, 4) - 5 * 3600000;
+      let left = Math.floor((week - ((Date.now() - firstSunday) % week)) / 1000);
+      const d = Math.floor(left / 86400);
+      const t = [left % 86400 / 3600, left % 3600 / 60, left % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+      document.getElementById('lb-countdown').textContent = `${d}d ${t}`;
+    }
+    setInterval(updateLbCountdown, 1000);
 
     /* Browse Tournaments — Clean empty state */
     function setGameTypeFilter(type) {
